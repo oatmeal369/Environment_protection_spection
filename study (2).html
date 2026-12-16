@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>환경안전점검</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background-color: #f8fafc;
+      color: #1e293b;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* 클릭 가능한 숫자 배지 스타일 */
+    .num-token {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 3.1rem;
+      padding: 0.15rem 0.55rem;
+      margin: 0 0.15rem;
+      border-radius: 0.5rem;
+      font-weight: 800;
+      font-size: 0.92em;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+      border: 1.5px solid #2563eb;
+      background-color: #eff6ff;
+      color: #1d4ed8;
+    }
+    .num-token:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 3px 6px rgba(37, 99, 235, 0.2);
+    }
+    .num-token:active {
+      transform: scale(0.95);
+    }
+    /* 가려진 상태 (?) */
+    .num-token.masked {
+      background-color: #f59e0b;
+      border-color: #d97706;
+      color: #ffffff;
+      letter-spacing: 0.05em;
+    }
+    /* SVG 내부 클릭 가능한 숫자 박스 */
+    .svg-token-group {
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+    .svg-token-group:hover {
+      opacity: 0.9;
+    }
+    /* 카테고리별 미묘한 테두리 힌트 (보일 때) */
+    .num-token[data-cat="area"]:not(.masked) {
+      border-color: #059669;
+      background-color: #ecfdf5;
+      color: #047857;
+    }
+    .num-token[data-cat="ratio"]:not(.masked) {
+      border-color: #7c3aed;
+      background-color: #f5f3ff;
+      color: #6d28d9;
+    }
+  
+.yard{display:flex;align-items:end;padding:8px 14px 22px 0}
+.yard svg{flex:none}
+.ruler{position:relative;flex:1;height:34px;border-bottom:2px solid #64748b;background:repeating-linear-gradient(to right,#cbd5e1 0 1px,transparent 1px calc(100% / 15)),#f8fafc;box-shadow:1px 0 #cbd5e1}
+.gap-meter{position:relative;height:100%;width:0;background:color-mix(in srgb,currentColor 19%,transparent);border-bottom:4px solid currentColor}
+.gap-meter:after{content:"";position:absolute;right:-1px;bottom:-4px;height:45px;border-left:3px solid currentColor}
+.gap-meter:before{content:"";position:absolute;right:-12px;bottom:30px;border:6px solid transparent;border-left:12px solid currentColor;border-right:0}
+.gap-meter[style*="width: 0%"]{visibility:hidden}
+.ticks{position:absolute;top:36px;width:100%;display:flex;justify-content:space-between;color:#475569;font:11px/16px sans-serif}
+.ticks span{width:0;display:flex;justify-content:center;white-space:nowrap}
+@media(prefers-reduced-motion:no-preference){.gap-meter{transition:width .45s ease}}
+[data-buddy]{cursor:pointer;touch-action:manipulation}
+[data-buddy]:focus-visible{outline:2px dashed #a45410}
+.buddies{background:#fff6cc;border:1px solid #efd36e;border-radius:16px;flex:none}
+.hero .buddies{float:right;width:80px;height:48px}
+#cheer:not(:empty){position:fixed;z-index:9999;bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;padding:15px 20px;border-radius:20px;background:#763511;color:#fff9dd;border:2px solid #f4b446;box-shadow:0 5px 20px #53260833;font-size:15px;font-weight:700;word-break:keep-all;pointer-events:none}
+</style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 상단 고정 컨트롤 바 -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<g id="bear">
+<circle cx="-16" cy="-14" r="6"/><circle cx="15" cy="-15" r="6"/>
+<path d="M-19 0C-19-25 18-26 19-3C28 17 6 21-6 18Q-28 15-19 0Z"/>
+<ellipse cy="8" rx="12" ry="9" stroke="none" fill="#ffda76"/>
+<path fill="#38231c" d="M-4 4Q0 2 4 4Q1 11-4 4"/>
+<path fill="none" d="M-11-7l3-1M9-8l3 1M-6 10Q0 16 7 9"/>
+</g>
+<g id="pig" fill="#ffb9bd">
+<path fill="#ee7593" d="M-9-6C-27-31-8-36-4-9L4-10C12-38 24-28 9-5Z"/>
+<path d="M-12-1C-12-17 12-16 12-1C21 15-21 16-12-1Z"/>
+<ellipse cy="3" rx="3" ry="2" fill="#dc5774"/>
+<path d="M-3 7q3 3 6-1" fill="none"/>
+</g>
+<g id="poohBuddy" stroke="#592e16" stroke-width="1.7" fill="#ffbf32" stroke-linejoin="round" stroke-linecap="round">
+<ellipse cy="49" rx="20" ry="21"/><path fill="#da3925" d="M-24 49Q-22 26 0 28Q22 26 24 49Z"/>
+<ellipse cx="-17" cy="67" rx="10" ry="6"/><ellipse cx="17" cy="67" rx="10" ry="6"/>
+<g transform="translate(0 21)"><use href="#bear"/><path d="M-11 0q3-5 6 0M6 0q3-5 6 0" fill="none"/></g>
+<path d="M-15 44Q-28 69 0 69T15 44Z" fill="#ae5526"/><path d="M-15 46Q-20 39-12 40H12Q20 39 15 46L8 45Q7 56 3 47Z"/>
+<ellipse cx="-18" cy="51" rx="7" ry="6"/><ellipse cx="18" cy="51" rx="7" ry="6"/>
+<text y="61" text-anchor="middle" font-size="9" font-weight="900" fill="#fff6ae" stroke="none">HUNNY</text></g>
+<g id="pigBuddy" stroke="#722848" stroke-width="1.7" fill="#ffb9bd" stroke-linecap="round">
+<path d="M-4 61L-10 70Q-6 75 0 66L6 72Q13 73 6 61M-6 45Q-25 28-19 43L-10 53M7 45Q28 30 20 45L10 51"/>
+<ellipse cy="51" rx="14" ry="16" fill="#ef6199"/><path d="M-13 46H13M-13 53H13M-11 60H11"/>
+<g transform="translate(0 29) scale(1.12)"><use href="#pig"/><path d="M-6-2v2M6-2v2" stroke-width="2.5"/></g>
+<path d="M20 58V6L40 14L20 22" fill="#32d399"/></g></defs></svg><div id="cheer" role="status" aria-live="polite"></div><header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 py-3">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-2">
+<svg class="buddies" viewBox="0 0 148 84" width="96" height="56"><g data-buddy="0" tabindex="0" role="button" aria-label="푸 응원 듣기" transform="translate(35 5) scale(1)"><rect x="-28" width="68" height="76" fill="transparent"/><use href="#poohBuddy"/></g><g data-buddy="1" tabindex="0" role="button" aria-label="피글렛 응원 듣기" transform="translate(101 5) scale(1)"><rect x="-28" width="68" height="76" fill="transparent"/><use href="#pigBuddy"/></g></svg><div><h1 class="text-lg sm:text-xl font-black text-slate-900 tracking-tight">환경안전점검</h1><b style="font-size:12px;color:#a64a08">🍯 푸랑 피글렛을 눌러 봐!</b></div>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5">그림과 표 속 <span class="font-bold text-blue-600">숫자 버튼</span>을 클릭하면 <span class="px-1.5 py-0.2 bg-amber-500 text-white font-bold rounded text-[11px]">?</span> 로 바뀌어 셀프 테스트할 수 있어요!</p>
+        </div>
+
+        <!-- 진행 현황 표시 -->
+        <div class="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-xl self-start sm:self-auto">
+          <span class="text-xs font-semibold text-slate-600">가려진 문제:</span>
+          <span id="maskCounter" class="text-sm font-black text-amber-600">0 / 0</span>
+        </div>
+      </div>
+
+      <!-- 전체/카테고리별 토글 버튼 모음 -->
+      <div class="flex flex-wrap items-center gap-1.5 mt-3 pt-2.5 border-t border-slate-100">
+        <button onclick="setAllMasks(true)" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white shadow-sm transition active:scale-95">
+          🙈 전체 숫자 → ?
+        </button>
+        <button onclick="setAllMasks(false)" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-900 text-white shadow-sm transition active:scale-95">
+          👀 전체 정답 보기
+        </button>
+        <div class="h-4 w-[1px] bg-slate-300 mx-1 hidden sm:block"></div>
+        <button onclick="toggleCategory('dim')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 transition">
+          📏 너비·높이만 ?
+        </button>
+        <button onclick="toggleCategory('area')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition">
+          📐 면적(㎡)만 ?
+        </button>
+        <button onclick="toggleCategory('ratio')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 transition">
+          ⚖️ 배수·수량만 ?
+        </button>
+      </div>
+    </div>
+
+    <!-- 탭 내비게이션 -->
+    <nav class="max-w-5xl mx-auto px-4 flex gap-1 overflow-x-auto no-scrollbar">
+      <button id="tab-btn-0" onclick="switchTab(0)" class="tab-btn px-4 py-2.5 text-sm font-bold border-b-2 border-blue-600 text-blue-600 whitespace-nowrap">빈칸 · OX 퀴즈</button>
+      <button id="tab-btn-1" onclick="switchTab(1)" class="tab-btn px-4 py-2.5 text-sm font-bold border-b-2 border-blue-600 text-blue-600 whitespace-nowrap transition">
+        1. 제조소 공지 &amp; 방화벽 (6류 특례)
+      </button>
+      <button id="tab-btn-2" onclick="switchTab(2)" class="tab-btn px-4 py-2.5 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap transition">
+        2. 옥내저장소 공지 너비 (표 2-4)
+      </button>
+      <button id="tab-btn-3" onclick="switchTab(3)" class="tab-btn px-4 py-2.5 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap transition">
+        3. 옥내저장소 높이·면적·피뢰침
+      </button>
+    </nav>
+  </header>
+
+  <!-- 메인 학습 콘텐츠 -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6 space-y-6">
+
+<section id="tab-0" class="tab-panel">
+<style>
+#tab-0{word-break:keep-all;overflow-wrap:anywhere;font-size:15px}
+#tab-0 .hero{background:linear-gradient(115deg,#13254a,#12576a);color:white;border-radius:18px;padding:20px}
+#tab-0 h2{font-size:22px;font-weight:900;margin:4px 0}
+#tab-0 small{color:#99f6e4;font-weight:bold}
+#tab-0 .filters{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
+#tab-0 select,#tab-0 .filters button{border-radius:9px;font-size:13px;padding:9px 11px;font-weight:bold;border:1px solid #ffffff50;color:white;background:#ffffff10;cursor:pointer}
+#tab-0 select{width:100%;margin-top:14px;background:white;color:#142944}
+#tab-0 .filters [aria-pressed=true]{background:#99f6e4;color:#134e4a}
+#tab-0 h3{margin:22px 0 8px;font-size:17px;font-weight:800}
+#tab-0 h3 span{font-weight:500;font-size:12px;color:#64748b;margin-left:8px}
+#tab-0 details{background:white;border:1px solid #dce4ed;border-radius:12px;margin-bottom:8px;overflow:hidden}
+#tab-0 summary{display:flex;align-items:baseline;gap:10px;cursor:pointer;padding:14px 12px;line-height:1.75;list-style:none}
+#tab-0 summary::-webkit-details-marker{display:none}
+#tab-0 summary:after{content:'＋';margin-left:auto;color:#2563eb}
+#tab-0 details[open] summary:after{content:'−'}
+#tab-0 summary b{white-space:nowrap;background:#eaf2ff;color:#1749a4;padding:2px 7px;border-radius:6px;font-size:12px}
+#tab-0 summary b.ox{background:#fff1d6;color:#99450c}
+#tab-0 em{display:inline-block;border-bottom:2px solid #5287de;color:#1749a4;text-align:center;background:#eff6ff;min-width:52px;font-style:normal;font-weight:bold}
+#tab-0 .solution{background:#eafaf6;color:#10574b;line-height:1.65;padding:12px 16px}
+#tab-0 .solution strong{display:block}
+#tab-0 [hidden],.tab-panel.hidden{display:none!important}
+</style>
+<div class="hero">
+<small>교재 30–31쪽 · 36–39쪽 ｜ <span id="qCount"></span></small>
+<svg class="buddies" viewBox="0 0 148 84" width="96" height="56"><g data-buddy="0" tabindex="0" role="button" aria-label="푸 응원 듣기" transform="translate(35 5) scale(1)"><rect x="-28" width="68" height="76" fill="transparent"/><use href="#poohBuddy"/></g><g data-buddy="1" tabindex="0" role="button" aria-label="피글렛 응원 듣기" transform="translate(101 5) scale(1)"><rect x="-28" width="68" height="76" fill="transparent"/><use href="#pigBuddy"/></g></svg><h2>환경안전 빈칸 · OX 퀴즈</h2>
+<p style="font-size:14px">문장이나 빈칸을 눌러 정답을 확인하세요. 다시 누르면 답이 가려져요.</p>
+<select id="qTopic" aria-label="학습 주제"><option value="">전체 주제</option></select>
+<div class="filters" id="qFilters"></div>
+</div>
+<div id="qList"></div>
+</section>
+    <!-- ==================== TAB 1: 제조소 보유공지 & 방화벽 ==================== -->
+    <section id="tab-1" class="tab-panel space-y-6">
+      <!-- 핵심 개념 & 실제 그림 비교 -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-4 sm:p-5 bg-gradient-to-r from-slate-900 to-slate-800 text-white">
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-400 text-slate-900 mb-1.5">핵심 질문 해결!</span>
+          <h2 class="text-lg sm:text-xl font-bold">방화벽은 왜 원칙이 '내화구조'인데, 제6류만 '불연재료'도 될까?</h2>
+          <p class="text-xs sm:text-sm text-slate-300 mt-1">원래 공지(빈 공간)를 두어야 하지만, 작업 공정이 이어져 공지를 못 둘 때 설치하는 <b>'방화상 유효한 격벽(방화벽)'</b> 그림이야.</p>
+        </div>
+
+        <div class="p-4 sm:p-6 space-y-6">
+          <!-- SVG 도해 1: 방화벽 단면도 & 평면 돌출 개념 -->
+          <div class="bg-slate-50 rounded-xl border border-slate-200 p-3 sm:p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h3 class="text-sm font-extrabold text-slate-800 flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>
+                [그림 1] 제조소와 인접 작업장 사이 방화벽 단면도 (돌출 기준 &amp; 재질 비교)
+              </h3>
+              <span class="text-xs text-slate-500">그림 안의 파란/주황 박스도 클릭해보세요!</span>
+            </div>
+
+            <div class="w-full overflow-x-auto">
+              <svg viewBox="0 0 760 330" class="w-full min-w-[600px] h-auto rounded-lg bg-white border border-slate-200">
+                <!-- 배경 그리드 느낌 -->
+                <defs>
+                  <pattern id="concrete" width="12" height="12" patternUnits="userSpaceOnUse">
+                    <path d="M 12 0 L 0 0 0 12" fill="none" stroke="#cbd5e1" stroke-width="0.6"/>
+                    <circle cx="4" cy="4" r="0.8" fill="#94a3b8"/>
+                    <circle cx="9" cy="8" r="0.8" fill="#94a3b8"/>
+                  </pattern>
+                  <pattern id="noncomb" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                    <line x1="0" y1="0" x2="0" y2="10" stroke="#0284c7" stroke-width="1.5"/>
+                  </pattern>
+                </defs>
+
+                <!-- 지반선 -->
+                <line x1="20" y1="285" x2="740" y2="285" stroke="#475569" stroke-width="3"/>
+                <text x="30" y="305" font-size="12" fill="#64748b" font-weight="bold">지반면 (GL)</text>
+
+                <!-- 왼쪽 건물: 위험물 제조소 -->
+                <rect x="60" y="120" width="290" height="165" fill="#fff1f2" stroke="#e11d48" stroke-width="2"/>
+                <polygon points="50,120 205,75 360,120" fill="#fecdd3" stroke="#e11d48" stroke-width="2"/>
+                <text x="205" y="150" text-anchor="middle" font-size="15" font-weight="bold" fill="#be123c">위험물 제조소</text>
+                <text x="205" y="172" text-anchor="middle" font-size="12" fill="#881337">(작업공정이 연속되어 공지 확보 곤란)</text>
+
+                <!-- 제조소 내부 위험물 드럼통 아이콘 -->
+                <rect x="115" y="215" width="44" height="58" rx="4" fill="#f43f5e" stroke="#9f1239" stroke-width="1.5"/>
+                <line x1="115" y1="232" x2="159" y2="232" stroke="#9f1239" stroke-width="1.5"/>
+                <line x1="115" y1="255" x2="159" y2="255" stroke="#9f1239" stroke-width="1.5"/>
+                <text x="137" y="248" text-anchor="middle" font-size="11" font-weight="bold" fill="#ffffff">위험물</text>
+
+                <!-- 불꽃 아이콘 (일반 위험물 화재 위험) -->
+                <path d="M 195 255 C 185 240, 198 225, 195 212 C 208 222, 215 235, 208 255 Z" fill="#f97316"/>
+                <text x="235" y="238" font-size="11" fill="#c2410c" font-weight="bold">고열·화염 발생 가능</text>
+                <text x="235" y="253" font-size="11" fill="#c2410c">→ 구조가 버텨야 함!</text>
+
+                <!-- 오른쪽 건물: 다른 작업장 -->
+                <rect x="378" y="120" width="290" height="165" fill="#f0f9ff" stroke="#0284c7" stroke-width="2"/>
+                <polygon points="368,120 523,75 678,120" fill="#bae6fd" stroke="#0284c7" stroke-width="2"/>
+                <text x="523" y="150" text-anchor="middle" font-size="15" font-weight="bold" fill="#0369a1">다른 작업장 (인접 공정)</text>
+                <text x="523" y="172" text-anchor="middle" font-size="12" fill="#0c4a6e">연소 확대 방지 대상</text>
+
+                <!-- 자동폐쇄식 갑종방화문 -->
+                <rect x="352" y="210" width="24" height="75" fill="#fde047" stroke="#ca8a04" stroke-width="2"/>
+                <text x="455" y="235" font-size="12" font-weight="bold" fill="#854d0e">← 개구부 최소화 +</text>
+                <text x="468" y="252" font-size="12" font-weight="bold" fill="#854d0e">자동폐쇄식 갑종방화문</text>
+
+                <!-- 중앙 방화벽 (지붕 위로 50cm 이상 돌출!) -->
+                <rect x="350" y="42" width="28" height="243" fill="url(#concrete)" stroke="#1e293b" stroke-width="2.5"/>
+                <rect x="350" y="42" width="28" height="243" fill="#64748b" fill-opacity="0.22"/>
+
+                <!-- 지붕 기준선 점선 -->
+                <line x1="320" y1="82" x2="435" y2="82" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="4,3"/>
+                <line x1="320" y1="42" x2="435" y2="42" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="4,3"/>
+
+                <!-- 돌출 치수 화살표 -->
+                <line x1="425" y1="42" x2="425" y2="82" stroke="#dc2626" stroke-width="2"/>
+                <polygon points="425,42 421,49 429,49" fill="#dc2626"/>
+                <polygon points="425,82 421,75 429,75" fill="#dc2626"/>
+
+                <!-- SVG 내부 클릭형 숫자: 50 cm 이상 -->
+                <g class="svg-token-group" onclick="toggleSvgToken(this)" data-val="50 cm 이상" data-cat="dim" data-masked="false">
+                  <rect x="435" y="48" width="96" height="26" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+                  <text x="483" y="66" text-anchor="middle" font-size="13" font-weight="bold" fill="#1d4ed8">50 cm 이상</text>
+                </g>
+                <text x="538" y="65" font-size="12" font-weight="bold" fill="#dc2626">외벽·지붕 돌출!</text>
+
+                <g data-buddy="1" tabindex="0" role="button" aria-label="피글렛 응원 듣기" transform="translate(275 36) scale(0.79)"><rect x="-28" width="68" height="76" fill="transparent"/><use href="#pigBuddy"/></g><g data-buddy="0" tabindex="0" role="button" aria-label="푸 응원 듣기" transform="translate(91 220) scale(0.83)"><rect x="-28" width="68" height="76" fill="transparent"/><use href="#poohBuddy"/></g><!-- 방화벽 재질 라벨 -->
+                <rect x="275" y="12" width="178" height="24" rx="5" fill="#1e293b"/>
+                <text x="364" y="28" text-anchor="middle" font-size="12" font-weight="bold" fill="#ffffff">원칙: 내화구조 (단, 6류는 불연재료 OK)</text>
+              </svg>
+            </div>
+          </div>
+
+          <!-- 내화구조 vs 불연재료 직관 비교 카드 -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="p-4 rounded-xl bg-rose-50 border border-rose-200">
+              <div class="flex items-center justify-between mb-2">
+                <span class="px-2.5 py-0.5 text-xs font-extrabold bg-rose-600 text-white rounded-md">원칙 (1~5류 위험물)</span>
+                <span class="text-xs font-bold text-rose-700">구조적 버팀 필수</span>
+              </div>
+              <h4 class="font-bold text-rose-950 text-base">내화구조 (철근콘크리트, 벽돌 등)</h4>
+              <p class="text-xs sm:text-sm text-rose-900 mt-1.5 leading-relaxed">
+                휘발유(4류), 마그네슘(2류) 등이 타면 <b>엄청난 고열과 화염</b>이 발생해. 얇은 철판 같은 불연재료는 불엔 안 타도 열에 휘어 무너지기 때문에, 일정 시간 <b>무너지지 않고 열을 차단하는 '내화구조'</b> 벽을 세워야 해!
+              </p>
+            </div>
+
+            <div class="p-4 rounded-xl bg-sky-50 border border-sky-200">
+              <div class="flex items-center justify-between mb-2">
+                <span class="px-2.5 py-0.5 text-xs font-extrabold bg-sky-600 text-white rounded-md">예외 (제6류 위험물)</span>
+                <span class="text-xs font-bold text-sky-700">산화성 액체 특례</span>
+              </div>
+              <h4 class="font-bold text-sky-950 text-base">불연재료 가능 (유리, 철판, 석면판 등)</h4>
+              <p class="text-xs sm:text-sm text-sky-900 mt-1.5 leading-relaxed">
+                제6류 위험물(과산화수소, 질산 등 <b>산화성 액체</b>)은 자기 자신이 연료처럼 활활 타오르는 물질이 아니야. 그래서 두꺼운 내화벽까지 요구하지 않고 <b>'불에 타지 않는 재료(불연재료)'</b> 격벽만 세워도 인정해 주는 거야!
+              </p>
+            </div>
+          </div>
+
+          <!-- 제조소 보유공지 표 (표 2-3) -->
+          <div class="bg-white rounded-xl border border-slate-200 p-4">
+            <h3 class="text-sm font-extrabold text-slate-800 mb-3">📋 &lt;표 2-3&gt; 제조소 주위 보유공지 너비 (방화벽을 안 세울 때 원칙)</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                    <th class="py-2.5 px-4 font-bold">취급하는 위험물의 최대수량</th>
+                    <th class="py-2.5 px-4 font-bold">공지의 너비</th>
+                    <th class="py-2.5 px-4 font-bold hidden sm:table-cell">시각적 비교</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  <tr>
+                    <td class="py-3 px-4 font-medium">지정수량의 <button class="num-token" data-cat="ratio" data-val="10배 이하">10배 이하</button></td>
+                    <td class="py-3 px-4"><button class="num-token" data-cat="dim" data-val="3 m 이상">3 m 이상</button></td>
+                    <td class="py-3 px-4 hidden sm:table-cell">
+                      <div class="w-48 bg-slate-100 rounded-full h-3 overflow-hidden">
+                        <div class="bg-blue-500 h-full rounded-full" style="width: 60%;"></div>
+                      </div>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="py-3 px-4 font-medium">지정수량의 <button class="num-token" data-cat="ratio" data-val="10배 초과">10배 초과</button></td>
+                    <td class="py-3 px-4"><button class="num-token" data-cat="dim" data-val="5 m 이상">5 m 이상</button></td>
+                    <td class="py-3 px-4 hidden sm:table-cell">
+                      <div class="w-48 bg-slate-100 rounded-full h-3 overflow-hidden">
+                        <div class="bg-blue-600 h-full rounded-full" style="width: 100%;"></div>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="text-xs text-slate-600 mt-3 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+              • 방화벽 돌출 기준: 양단 및 상단이 외벽 또는 지붕으로부터 <button class="num-token" data-cat="dim" data-val="50 cm 이상">50 cm 이상</button> 돌출할 것!
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: 옥내저장소 공지 너비 (표 2-4) ==================== -->
+    <section id="tab-2" class="tab-panel hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-5">
+        <div>
+          <span class="px-2.5 py-0.5 text-xs font-bold bg-indigo-100 text-indigo-700 rounded-md">별표 5 제2호 (p.37)</span>
+          <h2 class="text-lg sm:text-xl font-bold text-slate-900 mt-1">옥내저장소 주위 공지 너비 비교 (&lt;표 2-4&gt;)</h2>
+          <p class="text-xs sm:text-sm text-slate-600 mt-0.5">창고의 <b>벽·기둥·바닥이 내화구조</b>면 튼튼하니까 공지를 덜 둬도 되고, <b>그 밖의 건축물</b>이면 더 넓게 비워야 해!</p>
+        </div>
+
+        <!-- 인터랙티브 슬라이더/단계 선택기 -->
+        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold text-slate-700">단계별 비율 보기 (버튼을 눌러 실제 거리 차이를 비교해 봐!):</span>
+            <div class="flex flex-wrap gap-1.5" id="tierButtons">
+              <button onclick="selectTier(0)" class="tier-btn px-2.5 py-1 rounded-md text-xs font-bold bg-blue-600 text-white">1단계 (5배↓)</button>
+              <button onclick="selectTier(1)" class="tier-btn px-2.5 py-1 rounded-md text-xs font-bold bg-white border border-slate-300 text-slate-700">2단계 (5~10배)</button>
+              <button onclick="selectTier(2)" class="tier-btn px-2.5 py-1 rounded-md text-xs font-bold bg-white border border-slate-300 text-slate-700">3단계 (10~20배)</button>
+              <button onclick="selectTier(3)" class="tier-btn px-2.5 py-1 rounded-md text-xs font-bold bg-white border border-slate-300 text-slate-700">4단계 (20~50배)</button>
+              <button onclick="selectTier(4)" class="tier-btn px-2.5 py-1 rounded-md text-xs font-bold bg-white border border-slate-300 text-slate-700">5단계 (50~200배)</button>
+              <button onclick="selectTier(5)" class="tier-btn px-2.5 py-1 rounded-md text-xs font-bold bg-white border border-slate-300 text-slate-700">6단계 (200배↑)</button>
+            </div>
+          </div>
+
+          <!-- 시각적 거리 비교 바 -->
+          <div class="bg-white p-4 rounded-lg border border-slate-200 space-y-3">
+            <div class="flex items-center justify-between text-xs font-bold text-slate-500">
+              <span aria-live="polite" id="tierTitle" class="text-sm font-black text-slate-800">지정수량의 5배 이하</span>
+<span>한 칸 = 1 m</span>
+            </div>
+
+            <svg viewBox="0 0 460 146" style="width:100%;max-width:660px;margin:10px auto;display:block;background:#fffcf2;border-radius:14px">
+<path d="M14 126H446" stroke="#526171" stroke-width="2"/>
+<path d="M20 125V46H142V125" fill="#e1f5ff" stroke="#1186af" stroke-width="2"/>
+<path d="M13 46L81 16L149 46Z" fill="#a9dffc" stroke="#1186af" stroke-width="2"/>
+<text x="81" y="64" text-anchor="middle" fill="#155080" font-size="14" font-weight="bold">옥내저장소</text>
+<g data-buddy="1" tabindex="0" role="button" aria-label="피글렛 응원 듣기" transform="translate(76 68) scale(0.75)"><rect x="-28" width="68" height="76" fill="transparent"/><use href="#pigBuddy"/></g>
+<text x="297" y="28" text-anchor="middle" fill="#92400e" font-size="14" font-weight="bold" id="rangeLabel"></text>
+<path id="freeSpace" stroke="#62cd98" stroke-width="6"/>
+<path id="measure" stroke="#b85709" stroke-width="2" fill="none"/>
+<g id="neighbor"><path d="M0 125V48" stroke="#ba3535" stroke-dasharray="4 3" stroke-width="2"/>
+<path d="M5 125V62H85V125" fill="#e4eaf2" stroke="#64748b"/>
+<text x="45" y="78" text-anchor="middle" font-size="13" font-weight="bold" fill="#37465c">인접 건물</text>
+<g data-buddy="0" tabindex="0" role="button" aria-label="푸 응원 듣기" transform="translate(45 80) scale(0.6)"><rect x="-28" width="68" height="76" fill="transparent"/><use href="#poohBuddy"/></g></g></svg>
+<!-- 내화구조 바 -->
+            <div>
+              <div class="flex justify-between text-xs font-bold mb-1">
+                <span class="text-emerald-700">🏢 벽·기둥·바닥이 내화구조인 건축물</span>
+                <span id="tierFireproofText" class="text-emerald-700">규정 없음 (공지 불요)</span>
+              </div>
+<div class="yard" style="color:#047857" aria-hidden="true">
+ <svg viewBox="0 0 60 54" width="60" height="54">
+ <path d="M1 53V17L30 2L59 17V53Z" fill="currentColor" fill-opacity=".15" stroke="currentColor" stroke-width="2"/>
+ <path d="M0 17L30 2L60 17" stroke="currentColor" stroke-width="4" fill="none"/>
+ <path d="M15 53V25H45V53M15 31H45M15 37H45M15 43H45M24 15H36" fill="none" stroke="currentColor" stroke-width="2"/>
+ </svg>
+ <div class="ruler"><div class="gap-meter" id="tierFireproofBar"></div>
+ <div class="ticks"><span>0</span><span>5</span><span>10</span><span>15 m</span></div></div>
+</div>
+            </div>
+
+            <!-- 그 밖의 건축물 바 -->
+            <div>
+              <div class="flex justify-between text-xs font-bold mb-1">
+                <span class="text-amber-700">🏚️ 그 밖의 건축물 (비내화)</span>
+                <span id="tierOtherText" class="text-amber-700">0.5 m 이상</span>
+              </div>
+<div class="yard" style="color:#b45309" aria-hidden="true">
+ <svg viewBox="0 0 60 54" width="60" height="54">
+ <path d="M1 53V17L30 2L59 17V53Z" fill="currentColor" fill-opacity=".15" stroke="currentColor" stroke-width="2"/>
+ <path d="M0 17L30 2L60 17" stroke="currentColor" stroke-width="4" fill="none"/>
+ <path d="M15 53V25H45V53M15 31H45M15 37H45M15 43H45M24 15H36" fill="none" stroke="currentColor" stroke-width="2"/>
+ </svg>
+ <div class="ruler"><div class="gap-meter" id="tierOtherBar"></div>
+ <div class="ticks"><span>0</span><span>5</span><span>10</span><span>15 m</span></div></div>
+</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 전체 암기 테이블 (표 2-4) -->
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-sm text-center border-collapse">
+            <thead>
+              <tr class="bg-slate-800 text-white">
+                <th rowspan="2" class="py-3 px-3 border-r border-slate-700 font-bold">저장 또는 취급하는<br>위험물의 최대수량</th>
+                <th colspan="2" class="py-2 px-3 font-bold">공지의 너비</th>
+              </tr>
+              <tr class="bg-slate-700 text-slate-100 text-xs">
+                <th class="py-2 px-3 border-r border-slate-600">벽·기둥 및 바닥이<br>내화구조로 된 건축물</th>
+                <th class="py-2 px-3">그 밖의 건축물</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200 bg-white">
+              <tr class="hover:bg-slate-50">
+                <td class="py-3 px-3 font-semibold text-left">지정수량의 <button class="num-token" data-cat="ratio" data-val="5배 이하">5배 이하</button></td>
+                <td class="py-3 px-3 text-slate-400 font-bold">- (없음)</td>
+                <td class="py-3 px-3"><button class="num-token" data-cat="dim" data-val="0.5 m 이상">0.5 m 이상</button></td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <td class="py-3 px-3 font-semibold text-left">지정수량의 <button class="num-token" data-cat="ratio" data-val="5배 초과 10배 이하">5배 초과 10배 이하</button></td>
+                <td class="py-3 px-3"><button class="num-token" data-cat="dim" data-val="1 m 이상">1 m 이상</button></td>
+                <td class="py-3 px-3"><button class="num-token" data-cat="dim" data-val="1.5 m 이상">1.5 m 이상</button></td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <td class="py-3 px-3 font-semibold text-left">지정수량의 <button class="num-token" data-cat="ratio" data-val="10배 초과 20배 이하">10배 초과 20배 이하</button></td>
+                <td class="py-3 px-3"><button class="num-token" data-cat="dim" data-val="2 m 이상">2 m 이상</button></td>
+                <td class="py-3 px-3"><button class="num-token" data-cat="dim" data-val="3 m 이상">3 m 이상</button></td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <td class="py-3 px-3 font-semibold text-left">지정수량의 <button class="num-token" data-cat="ratio" data-val="20배 초과 50배 이하">20배 초과 50배 이하</button></td>
+                <td class="py-3 px-3"><button class="num-token" data-cat="dim" data-val="3 m 이상">3 m 이상</button></td>
+                <td class="py-3 px-3"><button class="num-token" data-cat="dim" data-val="5 m 이상">5 m 이상</button></td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <td class="py-3 px-3 font-semibold text-left">지정수량의 <button class="num-token" data-cat="ratio" data-val="50배 초과 200배 이하">50배 초과 200배 이하</button></td>
+                <td class="py-3 px-3"><button class="num-token" data-cat="dim" data-val="5 m 이상">5 m 이상</button></td>
+                <td class="py-3 px-3"><button class="num-token" data-cat="dim" data-val="10 m 이상">10 m 이상</button></td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <td class="py-3 px-3 font-semibold text-left">지정수량의 <button class="num-token" data-cat="ratio" data-val="200배 초과">200배 초과</button></td>
+                <td class="py-3 px-3"><button class="num-token" data-cat="dim" data-val="10 m 이상">10 m 이상</button></td>
+                <td class="py-3 px-3"><button class="num-token" data-cat="dim" data-val="15 m 이상">15 m 이상</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 동일 부지 내 단서 조항 -->
+        <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs sm:text-sm text-amber-950 leading-relaxed">
+          <span class="font-extrabold text-amber-800 block mb-1">💡 단서 조항 (동일 부지 내 다른 옥내저장소 사이 거리 완화):</span>
+          지정수량의 <button class="num-token" data-cat="ratio" data-val="20배">20배</button>를 초과하는 옥내저장소와 동일한 부지 내에 있는 다른 옥내저장소의 사이에는 위 표 공지 너비의 <button class="num-token" data-cat="ratio" data-val="3분의 1">3분의 1</button> (당해 수치가 <button class="num-token" data-cat="dim" data-val="3 m">3 m</button> 미만인 경우에는 <button class="num-token" data-cat="dim" data-val="3 m">3 m</button>)의 공지를 보유할 수 있다.
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: 옥내저장소 높이·면적·안전거리 ==================== -->
+    <section id="tab-3" class="tab-panel hidden space-y-6">
+      <!-- 1. 처마높이 도해 -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4">
+        <div>
+          <span class="px-2.5 py-0.5 text-xs font-bold bg-emerald-100 text-emerald-700 rounded-md">별표 5 제5호 (p.38)</span>
+          <h2 class="text-lg sm:text-xl font-bold text-slate-900 mt-1">저장창고의 '처마높이' 기준 도해</h2>
+        </div>
+
+        <div class="bg-slate-50 rounded-xl border border-slate-200 p-3 sm:p-4 overflow-x-auto">
+          <svg viewBox="0 0 740 240" class="w-full min-w-[580px] h-auto bg-white rounded-lg border border-slate-200">
+            <!-- 지반면 -->
+            <line x1="20" y1="205" x2="720" y2="205" stroke="#475569" stroke-width="3"/>
+
+            <!-- 왼쪽: 원칙 창고 (6m 미만) -->
+            <rect x="65" y="135" width="170" height="70" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+            <polygon points="50,135 150,105 250,135" fill="#fde68a" stroke="#d97706" stroke-width="2"/>
+            <text x="150" y="87" text-anchor="middle" font-size="13" font-weight="bold" fill="#92400e">원칙: 단층건물</text>
+            <text x="150" y="102" text-anchor="middle" font-size="11" fill="#b45309">(바닥은 지반면보다 높게)</text>
+
+            <!-- 처마높이 표시선 (왼쪽) -->
+            <line x1="235" y1="135" x2="290" y2="135" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="3,3"/>
+            <line x1="275" y1="135" x2="275" y2="205" stroke="#dc2626" stroke-width="2"/>
+            <g class="svg-token-group" onclick="toggleSvgToken(this)" data-val="6 m 미만" data-cat="dim" data-masked="false">
+              <rect x="283" y="156" width="82" height="26" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+              <text x="324" y="174" text-anchor="middle" font-size="13" font-weight="bold" fill="#1d4ed8">6 m 미만</text>
+            </g>
+
+            <!-- 오른쪽: 특례 창고 (2류·4류만 저장 시 20m 이하) -->
+            <rect x="425" y="55" width="170" height="150" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+            <polygon points="410,55 510,25 610,55" fill="#93c5fd" stroke="#2563eb" stroke-width="2"/>
+            <!-- 피뢰침 -->
+            <line x1="510" y1="5" x2="510" y2="25" stroke="#dc2626" stroke-width="2.5"/>
+            <circle cx="510" cy="5" r="3" fill="#dc2626"/>
+            <text x="562" y="18" font-size="11" font-weight="bold" fill="#dc2626">⚡ 피뢰침 설치</text>
+
+            <text x="510" y="73" text-anchor="middle" font-size="13" font-weight="bold" fill="#1e3a8a">특례: 제2류·제4류만 저장</text>
+            <text x="510" y="93" text-anchor="middle" font-size="11" fill="#1d4ed8">① 벽·기둥·보·바닥 내화구조</text>
+            <text x="510" y="110" text-anchor="middle" font-size="11" fill="#1d4ed8">② 출입구 갑종방화문</text>
+            <text x="510" y="127" text-anchor="middle" font-size="11" fill="#1d4ed8">③ 피뢰침 설치</text>
+
+            <!-- 처마높이 표시선 (오른쪽) -->
+<g stroke="#542e21" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" fill="#ffbf32">
+
+<g tabindex="0" role="button" aria-label="응원 보기" data-buddy="0" transform="translate(93 137) scale(.87)">
+<title>푸가 꿀을 한입 맛보자 피글렛도 활짝 웃어요</title>
+<ellipse cx="65" cy="72" rx="63" ry="4" stroke="none" fill="#dc982f" opacity=".3"/>
+<ellipse cx="32" cy="49" rx="25" ry="23"/>
+<path fill="#d93429" d="M5 48Q3 26 30 26T59 46Q36 55 5 48Z"/>
+<g transform="translate(33 22) rotate(9)">
+<use href="#bear"/><path d="M-11 1q3-5 6 0M6 1q3-5 6 0" fill="none"/>
+</g>
+<ellipse cx="13" cy="63" rx="10" ry="12" transform="rotate(-28 13 63)"/>
+<path d="M10 40C5 63 39 43 33 34Q29 27 23 36L16 41"/>
+<path d="M48 44Q64 29 73 46Q74 55 51 52"/>
+<path fill="#519eb6" d="M57 48Q44 58 57 72H81Q94 60 81 48Z"/>
+<path fill="#ffac09" d="M55 50Q48 42 68 43T83 51Q79 49 78 56T72 53T64 54T58 51Z"/>
+<path d="M62 60v7m0-4h6m0-3v7m5-6v5m0 2v.2"/>
+<g transform="translate(106 42) rotate(8)" fill="#ffb9bd">
+<path d="M-4 23l-8 6q-1 5 10 1l4-5 6 5q10 1 5-4l-7-5"/>
+<ellipse cy="17" rx="10" ry="12" fill="#ed6589"/>
+<path d="M-9 15h18m-18 6h18"/>
+<use href="#pig"/><path d="M-8 0q2-4 4 0M4 0q2-4 4 0" fill="none"/>
+<ellipse cx="-10" cy="11" rx="4" ry="6"/><ellipse cx="10" cy="11" rx="4" ry="6"/>
+</g>
+</g>
+<g tabindex="0" role="button" aria-label="응원 보기" data-buddy="1" transform="translate(441 137) scale(.93)">
+<title>푸의 배 위에서 피글렛도 쿨쿨</title>
+<path fill="#fffaf1" d="M4 67Q-2 51 6 50Q24 55 55 51L65 68Z"/>
+<ellipse cx="98" cy="48" rx="31" ry="20"/>
+<ellipse cx="131" cy="52" rx="11" ry="17" transform="rotate(25 131 52)"/>
+<path fill="#db382c" d="M41 61Q42 24 80 29Q72 50 86 68Q60 70 41 61Z"/>
+<g transform="translate(32 39) rotate(-23) scale(1.15)">
+<use href="#bear"/><path d="M-12 0q3 4 6 0M6 0q3 4 6 0" fill="none"/>
+</g>
+<g transform="translate(83 25) rotate(-32) scale(.75)" fill="#ffb9bd">
+<ellipse cx="19" cy="8" rx="16" ry="10" fill="#ed6589"/>
+<path d="M18-1v18m7-17v16"/>
+<use href="#pig"/><path d="M-8 0q2 3 4 0M4 0q2 3 4 0" fill="none"/>
+</g>
+<path d="M57 46Q60 58 85 50C99 43 90 32 80 37L64 40"/>
+<path stroke="#416394" stroke-width="2.5" fill="none" d="M47 18h6l-6 7h6M54 5h9l-9 9h9"/>
+</g>
+</g>
+            <line x1="595" y1="55" x2="640" y2="55" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="3,3"/>
+            <line x1="625" y1="55" x2="625" y2="205" stroke="#dc2626" stroke-width="2"/>
+            <g class="svg-token-group" onclick="toggleSvgToken(this)" data-val="20 m 이하" data-cat="dim" data-masked="false">
+              <rect x="633" y="118" width="90" height="26" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+              <text x="678" y="136" text-anchor="middle" font-size="13" font-weight="bold" fill="#1d4ed8">20 m 이하</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <!-- 2. 바닥면적 한도 평면도 (1,000㎡ vs 2,000㎡ vs 합계 1,500㎡/500㎡) -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4">
+        <div>
+          <span class="px-2.5 py-0.5 text-xs font-bold bg-emerald-100 text-emerald-700 rounded-md">별표 5 제6호 (p.38)</span>
+          <h2 class="text-lg sm:text-xl font-bold text-slate-900 mt-1">하나의 저장창고 바닥면적 한도 비교</h2>
+          <p class="text-xs sm:text-sm text-slate-600 mt-0.5">위험한 애들(가목)은 작게(<span class="font-bold text-emerald-700">1,000㎡</span>), 덜 위험한 애들(나목)은 크게(<span class="font-bold text-emerald-700">2,000㎡</span>), 둘을 내화격벽으로 나눠 같이 두면 합계 <span class="font-bold text-emerald-700">1,500㎡</span>까지!</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- 카드 A: 가목 위험물 -->
+          <div class="rounded-xl border-2 border-rose-200 bg-rose-50/60 p-4 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-extrabold px-2 py-0.5 bg-rose-600 text-white rounded">(1) 가목 위험물 창고</span>
+                <button class="num-token" data-cat="area" data-val="1,000 ㎡ 이하">1,000 ㎡ 이하</button>
+              </div>
+              <ul class="text-xs text-slate-700 space-y-1.5 mt-3 leading-relaxed">
+                <li>• <b>제1류:</b> 아염소산염류, 염소산염류, 과염소산염류, 무기과산화물, 지정수량 <button class="num-token" data-cat="ratio" data-val="50 kg">50 kg</button>인 위험물</li>
+                <li>• <b>제3류:</b> 칼륨, 나트륨, 알킬알루미늄, 알킬리튬, 지정수량 <button class="num-token" data-cat="ratio" data-val="10 kg">10 kg</button>인 위험물 및 <b>황린</b></li>
+                <li>• <b>제4류:</b> 특수인화물, 제1석유류 및 알코올류</li>
+                <li>• <b>제5류:</b> 유기과산화물, 질산에스테르류, 지정수량 <button class="num-token" data-cat="ratio" data-val="10 kg">10 kg</button>인 위험물</li>
+                <li>• <b>제6류 위험물</b> 전체</li>
+              </ul>
+            </div>
+            <div class="mt-4 pt-2 border-t border-rose-200 text-center">
+              <div class="w-full h-10 bg-rose-200/80 border border-rose-400 rounded flex items-center justify-center text-xs font-bold text-rose-900">
+                면적 상한: 1,000 ㎡
+              </div>
+            </div>
+          </div>
+
+          <!-- 카드 B: 가목 외 위험물 (나목) -->
+          <div class="rounded-xl border-2 border-blue-200 bg-blue-50/60 p-4 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-extrabold px-2 py-0.5 bg-blue-600 text-white rounded">(2) 가목 외 위험물</span>
+                <button class="num-token" data-cat="area" data-val="2,000 ㎡ 이하">2,000 ㎡ 이하</button>
+              </div>
+              <p class="text-xs text-slate-700 mt-3 leading-relaxed">
+                위 (1) 가목에 해당하지 않는 나머지 위험물(예: 제2류 위험물, 제4류 중 제2·3·4석유류 및 동식물유류 등)을 저장하는 창고는 바닥면적을 2배까지 넓힐 수 있어!
+              </p>
+            </div>
+            <div class="mt-4 pt-2 border-t border-blue-200 text-center">
+              <div class="w-full h-16 bg-blue-200/80 border border-blue-400 rounded flex items-center justify-center text-xs font-bold text-blue-900">
+                면적 상한: 2,000 ㎡ (2배 넓음!)
+              </div>
+            </div>
+          </div>
+
+          <!-- 카드 C: 내화격벽 구획 시 -->
+          <div class="rounded-xl border-2 border-emerald-200 bg-emerald-50/60 p-4 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-extrabold px-2 py-0.5 bg-emerald-600 text-white rounded">(3) 내화격벽 구획</span>
+                <button class="num-token" data-cat="area" data-val="1,500 ㎡ 이하">1,500 ㎡ 이하</button>
+              </div>
+              <p class="text-xs text-slate-700 mt-3 leading-relaxed">
+                가목과 나목 위험물을 <b>내화구조의 격벽으로 완전히 구획된 실</b>에 각각 저장하면 전체 합계는 <button class="num-token" data-cat="area" data-val="1,500 ㎡">1,500 ㎡</button> 이하로 하되, 단 <b>가목 위험물 저장 실</b>의 면적은 <button class="num-token" data-cat="area" data-val="500 ㎡">500 ㎡</button>를 초과할 수 없어!
+              </p>
+            </div>
+            <div class="mt-4 pt-2 border-t border-emerald-200">
+              <div class="w-full h-12 rounded overflow-hidden flex border border-emerald-500 text-[11px] font-bold">
+                <div class="w-1/3 bg-rose-300 text-rose-950 flex items-center justify-center border-r-2 border-slate-800">가목 ≤500㎡</div>
+                <div class="w-2/3 bg-blue-300 text-blue-950 flex items-center justify-center">나목 (합계 ≤1,500㎡)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. 안전거리 면제 & 피뢰침·기타 숫자 총정리 -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4">
+        <h3 class="text-base font-extrabold text-slate-900">📌 별표 5 기타 핵심 숫자 총정리 (안전거리 면제 · 구조 · 피뢰침)</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-sm">
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 leading-relaxed">
+            <span class="font-bold text-slate-900 block mb-1">1. 안전거리 면제 특례 (제1호 (1)·(3)):</span>
+            • 제4석유류·동식물유류 옥내저장소: 최대수량이 지정수량의 <button class="num-token" data-cat="ratio" data-val="20배 미만">20배 미만</button>인 것<br/>
+            • 내화구조·자동폐쇄 갑종방화문·창 없음 조건 충족 시: 지정수량의 <button class="num-token" data-cat="ratio" data-val="20배 이하">20배 이하</button> (단, 하나의 저장창고 바닥면적이 <button class="num-token" data-cat="area" data-val="150 ㎡ 이하">150 ㎡ 이하</button>인 경우에는 <button class="num-token" data-cat="ratio" data-val="50배 이하">50배 이하</button>)
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 leading-relaxed">
+            <span class="font-bold text-slate-900 block mb-1">2. 벽·바닥 불연재료 완화 &amp; 피뢰침 기준 (제7호·제16호):</span>
+            • 지정수량의 <button class="num-token" data-cat="ratio" data-val="10배 이하">10배 이하</button> 창고 또는 제2류·제4류(인화성고체 및 인화점 <button class="num-token" data-cat="dim" data-val="70 ℃ 미만">70 ℃ 미만</button> 제4류 제외) 창고는 연소 우려 없는 벽·기둥·바닥을 불연재료로 가능<br/>
+            • 피뢰침 설치 대상: 지정수량의 <button class="num-token" data-cat="ratio" data-val="10배 이상">10배 이상</button> 저장창고 (단, <b>제6류 위험물</b> 창고는 제외!)
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="max-w-5xl w-full mx-auto px-4 py-6 text-center text-xs text-slate-400">
+    위험물안전관리법 시행규칙 [별표 4] 제조소 &amp; [별표 5] 옥내저장소 학습 도구 • 클릭하여 숫자를 가리고 반복 암기하세요!
+  </footer>
+
+  <script>
+    const lines=[
+      ['꿀 주세요, 헤헤 🍯 한 문제 풀었으니까 한 숟갈만!', '분명 꿀이 500 kg이었는데… 누가 다 먹었지? 🐻', '내 배에서 꼬르륵 소리가 나면 정답이라는 뜻이야!', '나는 꿀 담당, 너는 합격 담당! 약속했지? 🍯','한 문제 더 풀면 꿀단지 열어 줄게. 어… 빈 통이네?'],
+      ['나 떨고 있니? 🐷 그래도 네 편이야!', '푸가 꿀 먹는 동안 우리 몰래 한 문제 더 풀자!', '응원은 주 1회? 난 하루에 백 번도 할 수 있어! 💕','쉿! 푸가 자고 있어. 정답만 살짝 눌러 봐!', '네가 한 문제 풀 때마다 내 귀가 쫑긋해! 🐷']
+    ];
+    const nextLine=[0,0];
+    let cheerTimer;
+    document.querySelectorAll('[data-buddy]').forEach(el=>{
+      function cheer(){
+        const n=Number(el.dataset.buddy),box=document.getElementById('cheer');
+        box.textContent=(n?'🐷 피글렛  ':'🐻 푸  ')+lines[n][nextLine[n]++%lines[n].length];
+        clearTimeout(cheerTimer);
+        cheerTimer=setTimeout(()=>box.textContent='',3700);
+      }
+      el.addEventListener('click',cheer);
+      el.addEventListener('keydown',e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();cheer()}});
+    });
+    // 탭 전환 로직
+    function switchTab(tabIndex) {
+      document.querySelectorAll('.tab-panel').forEach((panel, idx) => {
+        panel.classList.toggle('hidden', idx !== tabIndex);
+      });
+      document.querySelectorAll('.tab-btn').forEach((btn, idx) => {
+        if (idx === tabIndex) {
+          btn.classList.add('border-blue-600', 'text-blue-600');
+          btn.classList.remove('border-transparent', 'text-slate-500');
+        } else {
+          btn.classList.remove('border-blue-600', 'text-blue-600');
+          btn.classList.add('border-transparent', 'text-slate-500');
+        }
+      });
+    }
+
+    // HTML 일반 숫자 토큰 클릭 이벤트 연결
+    document.querySelectorAll('.num-token').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const isMasked = btn.classList.toggle('masked');
+        btn.textContent = isMasked ? '?' : btn.dataset.val;
+        updateCounter();
+      });
+    });
+
+    // SVG 내부 숫자 그룹 토글 함수
+    function toggleSvgToken(groupEl, forceMask = null) {
+      const currentMasked = groupEl.dataset.masked === 'true';
+      const nextMasked = forceMask !== null ? forceMask : !currentMasked;
+      groupEl.dataset.masked = String(nextMasked);
+
+      const rect = groupEl.querySelector('rect');
+      const text = groupEl.querySelector('text');
+      if (nextMasked) {
+        rect.setAttribute('fill', '#f59e0b');
+        rect.setAttribute('stroke', '#d97706');
+        text.setAttribute('fill', '#ffffff');
+        text.textContent = '?';
+      } else {
+        rect.setAttribute('fill', '#eff6ff');
+        rect.setAttribute('stroke', '#2563eb');
+        text.setAttribute('fill', '#1d4ed8');
+        text.textContent = groupEl.dataset.val;
+      }
+      updateCounter();
+    }
+
+    // 전체 가리기 / 전체 보기
+    function setAllMasks(shouldMask) {
+      document.querySelectorAll('.num-token').forEach(btn => {
+        btn.classList.toggle('masked', shouldMask);
+        btn.textContent = shouldMask ? '?' : btn.dataset.val;
+      });
+      document.querySelectorAll('.svg-token-group').forEach(grp => {
+        toggleSvgToken(grp, shouldMask);
+      });
+      updateCounter();
+    }
+
+    // 카테고리별 토글 (너비·높이 / 면적 / 배수·수량)
+    function toggleCategory(cat) {
+      const htmlTokens = Array.from(document.querySelectorAll(`.num-token[data-cat="${cat}"]`));
+      const svgTokens = Array.from(document.querySelectorAll(`.svg-token-group[data-cat="${cat}"]`));
+
+      const anyUnmasked = htmlTokens.some(el => !el.classList.contains('masked')) ||
+                          svgTokens.some(el => el.dataset.masked !== 'true');
+
+      htmlTokens.forEach(btn => {
+        btn.classList.toggle('masked', anyUnmasked);
+        btn.textContent = anyUnmasked ? '?' : btn.dataset.val;
+      });
+      svgTokens.forEach(grp => {
+        toggleSvgToken(grp, anyUnmasked);
+      });
+      updateCounter();
+    }
+
+    // 가려진 문제 개수 카운터 업데이트
+    function updateCounter() {
+      const htmlAll = document.querySelectorAll('.num-token');
+      const svgAll = document.querySelectorAll('.svg-token-group');
+      const total = htmlAll.length + svgAll.length;
+
+      let maskedCount = document.querySelectorAll('.num-token.masked').length;
+      svgAll.forEach(g => {
+        if (g.dataset.masked === 'true') maskedCount++;
+      });
+
+      document.getElementById('maskCounter').textContent = `${maskedCount} / ${total}`;
+    }
+
+    // Tab 2: 옥내저장소 공지 너비 단계별 시각 비교 데이터
+    const tierData = [
+      { title: '지정수량의 5배 이하', fp: 0, fpText: '규정 없음 (-)', other: 0.5, otherText: '0.5 m 이상' },
+      { title: '지정수량의 5배 초과 10배 이하', fp: 1, fpText: '1 m 이상', other: 1.5, otherText: '1.5 m 이상' },
+      { title: '지정수량의 10배 초과 20배 이하', fp: 2, fpText: '2 m 이상', other: 3, otherText: '3 m 이상' },
+      { title: '지정수량의 20배 초과 50배 이하', fp: 3, fpText: '3 m 이상', other: 5, otherText: '5 m 이상' },
+      { title: '지정수량의 50배 초과 200배 이하', fp: 5, fpText: '5 m 이상', other: 10, otherText: '10 m 이상' },
+      { title: '지정수량의 200배 초과', fp: 10, fpText: '10 m 이상', other: 15, otherText: '15 m 이상' }
+    ];
+
+    function selectTier(index) {
+      const data = tierData[index];
+      const end=142+15*data.other;
+      document.getElementById('rangeLabel').textContent='그 밖의 건축물 · 공지 '+data.otherText;
+      document.getElementById('neighbor').setAttribute('transform','translate('+end+' 0)');
+      document.getElementById('freeSpace').setAttribute('d','M142 122H'+end);
+      document.getElementById('measure').setAttribute('d','M142 52v12m0-6H'+end+'m0-6v12');
+      document.getElementById('tierTitle').textContent = data.title;
+      document.getElementById('tierFireproofText').textContent = data.fpText;
+      document.getElementById('tierOtherText').textContent = data.otherText;
+
+      document.getElementById('tierFireproofBar').style.width = `${(data.fp / 15) * 100}%`;
+      document.getElementById('tierOtherBar').style.width = `${(data.other / 15) * 100}%`;
+
+      document.querySelectorAll('.tier-btn').forEach((btn, idx) => {
+        btn.setAttribute('aria-pressed', idx === index);
+        if (idx === index) {
+          btn.className = 'tier-btn px-2.5 py-1 rounded-md text-xs font-bold bg-blue-600 text-white';
+        } else {
+          btn.className = 'tier-btn px-2.5 py-1 rounded-md text-xs font-bold bg-white border border-slate-300 text-slate-700';
+        }
+      });
+    }
+
+    (() => {
+      const source = `#유독물 시설 점검과 교육|31
+주기|유독물 관련 시설과 장비의 정기점검은 □ 실시해야 한다.|주 1회 이상
+담당|유독물 관리자로 하여금 종업원 교육과 지도·감독을 하도록 해야 하는 주체는 □이다.|유독물 영업자 및 취급제한·금지물질 영업자
+담당|영업자의 지시에 따라 종업원을 교육하고 지도·감독하는 사람은 □이다.|유독물 관리자
+담당|이송배관·접합부·밸브 등의 부식으로 인한 누출 여부를 주기적으로 점검·관리하는 사람은 □이다.|취급자
+OX|유독물 관련 시설·장비가 손상된 경우 영업자는 필요에 따라 보수할 수 있다.|X|손상된 경우에는 보수해야 한다. 선택 사항이 아니다.
+OX|이송배관 누출 여부를 점검하는 주체는 원문에 ‘안전관리책임자’로 명시돼 있다.|X|교재에 명시된 주체는 ‘취급자’다. 시설·장비 정기점검 의무가 있는 영업자와도 구별한다.
+#작업장 바닥과 제조·사용시설|30–31
+빈칸|사업장 바닥은 취급 유독물에 □을 가진 재료로 피복하는 등 유독물이 침투하지 않도록 해야 한다.|내구성
+빈칸|배수로나 집수조가 막히거나 물이 고이지 않도록 하고, 유출된 유독물은 빠른 시간 내에 □해 적절히 처리해야 한다.|회수
+담당|유독물 제조·사용 과정에서 안전관리 및 적정관리를 실시해야 하는 주체는 □이다.|유독물을 제조·사용하는 자
+빈칸|제조·사용시설의 안전밸브나 파열판 외면이 대기에 노출된 경우 □이 침투하지 않도록 해야 한다.|빗물이나 이물질
+빈칸|온도·압력계는 □과 동일한 값을 표시하도록 해야 한다.|실제 온도·압력
+OX|조절기나 경보기 등 안전장치가 고장 나도 운전할 수 있다.|X|안전장치가 고장 난 상태에서는 운전해서는 안 된다.
+#개인 보호장구와 물 접촉 방지|31
+담당|유독물 증기·기체·분진·미스트가 체류하거나 비산할 우려가 있는 장소에서 보호장구를 착용해야 하는 사람은 □이다.|해당 물질을 취급하는 자
+빈칸|눈이나 피부에 자극성이 있는 유독물 취급 시 착용하는 보호장구 네 가지는 □이다.|보안경, 보호의(옷), 보호장갑, 보호장화
+빈칸|흡입독성이 있는 유독물을 취급할 때에는 해당 유독물의 특성에 맞는 □를 착용해야 한다.|호흡용 보호구
+OX|물과 반응할 수 있는 유독물은 취급자가 판단해 물과의 접촉을 피할 수 있다.|X|물과의 접촉을 피하도록 관리해야 한다.
+#작업장 보관과 판매용 진열 한도|31
+빈칸|보관시설이 있다면 유독물을 직접 사용하는 작업장에는 □만 보관해야 한다.|하루에 투입하는 최소한의 양
+담당|사업장에 판매용 유독물을 진열·보관할 때 최소량 기준을 지켜야 하는 주체는 □이다.|유독물을 판매하는 자
+중량|판매에 필요한 최소량을 진열·보관할 때 유독물의 상한은 □이다.|500 kg 이하
+중량|같은 판매용 진열·보관 기준에서 취급제한 금지물질의 상한은 □이다.|100 kg 이하
+OX|보관·저장시설을 보유하지 않은 판매업자는 사업장에 유독물을 반드시 진열·보관해야 한다.|X|교재의 단서는 ‘진열·보관할 수 있다’다. 의무로 바꾸면 틀린다.
+OX|작업장에 보관하는 유독물은 용기나 포장의 약품 표시가 잘 보이도록 해야 한다.|O|일정한 장소에 안전하게 보관·사용하고 표시가 잘 보이게 해야 한다.
+#제조소 보유공지와 방화벽|36
+수치|취급량이 지정수량의 10배 이하일 때와 10배 초과일 때 제조소 공지 너비는 각각 □이다.|3 m 이상 / 5 m 이상
+OX|연속 공정에서 공지를 두면 작업에 현저한 지장이 생길 우려가 있고 기준에 맞는 격벽을 설치했다면 해당 작업장 사이의 공지를 생략할 수 있다.|O|조건을 충족하면 생략이 허용된다. 반드시 생략해야 하는 것은 아니다.
+OX|제6류 위험물을 취급하면 방화벽을 반드시 불연재료로만 해야 한다.|X|원칙은 내화구조다. 제6류는 불연재료로 할 수 있다.
+빈칸|방화벽의 개구부는 가능한 한 최소로 하고 출입구와 창에는 □을 설치한다.|자동폐쇄식 갑종방화문
+수치|방화벽의 양단과 상단은 외벽 또는 지붕에서 □ 돌출시켜야 한다.|50 cm 이상
+#옥내저장소 안전거리와 공지 특례|37
+수치|제4석유류 또는 동식물유류를 저장·취급하는 옥내저장소의 안전거리 예외는 최대수량이 지정수량의 □일 때 적용할 수 있다.|20배 미만
+OX|제6류 위험물을 저장·취급하는 옥내저장소는 안전거리를 두지 않을 수 있다.|O|안전거리 예외다. 주위 공지 너비와 구별한다.
+수치|내화구조·자동폐쇄식 갑종방화문·창 없음 조건을 갖춘 안전거리 특례의 지정수량 한도는 일반적으로 □, 창고 한 동의 바닥면적이 150 m² 이하이면 □이다.|20배 이하 / 50배 이하
+빈칸|위 안전거리 특례에서 내화구조로 해야 하는 네 부분은 □이다.|벽·기둥·바닥·지붕
+수치|지정수량 20배 초과 옥내저장소와 같은 부지의 다른 옥내저장소 사이에 적용 가능한 공지 너비는 표 기준의 □이며 최소 □이다.|3분의 1 / 3 m
+OX|같은 부지의 공지 특례를 적용해 계산한 값이 2 m이면 2 m만 확보해도 된다.|X|계산값이 3 m 미만이면 3 m를 적용한다.
+빈칸|옥내저장소의 보기 쉬운 곳에 ‘위험물 옥내 저장소’ 표지와 함께 설치해야 하는 것은 □이다.|방화에 필요한 사항을 게시한 게시판
+#저장창고 높이와 바닥면적|38
+빈칸|저장창고는 위험물 저장을 전용으로 하는 □이어야 한다.|독립된 건축물
+수치|원칙적으로 처마높이는 □인 단층건물로 하고 바닥은 지반면보다 □ 해야 한다.|6 m 미만 / 높게
+OX|제2류 또는 제4류 창고가 내화구조·갑종방화문·피뢰침 관련 특례 요건을 충족하면 처마높이를 반드시 20 m로 해야 한다.|X|20 m 이하로 할 수 있다. 20 m는 허용 상한이다.
+수치|가목 위험물 창고와 나목 위험물 창고의 바닥면적 상한은 각각 □이다.|1,000 m² / 2,000 m²
+수치|가목과 나목 위험물을 내화 격벽으로 완전히 구획한 별도 실에 저장할 때 전체 면적과 가목 실 면적의 상한은 각각 □이다.|1,500 m² / 500 m²
+OX|가목과 나목 위험물을 구획 없이 같은 창고에 저장하면 나목 기준을 적용한다.|X|가목 위험물을 저장하는 것으로 보아 가목 기준을 적용한다.
+중량|가목에 열거된 제1류 위험물 중 아염소산염류·염소산염류·과염소산염류·무기과산화물 외에 포함되는 것은 지정수량 □인 제1류 위험물이다.|50 kg
+중량|가목의 제3류 위험물 중 칼륨·나트륨·알킬알루미늄·알킬리튬 외에 포함되는 것은 지정수량 □인 제3류 위험물이다.|10 kg
+중량|가목의 제5류 위험물 중 유기과산화물·질산에스테르류 외에 포함되는 것은 지정수량 □인 제5류 위험물이다.|10 kg
+#벽·지붕·천장과 출입구|38–39
+빈칸|창고의 벽·기둥·바닥은 원칙적으로 □로 하고 보와 서까래는 □로 해야 한다.|내화구조 / 불연재료
+OX|지정수량 10배 이하 창고에서 연소 우려가 없는 벽·기둥·바닥은 불연재료로 할 수 있다.|O|불연재료 사용이 허용되는 경우다.
+빈칸|폭발력을 위로 방출하기 위해 지붕은 원칙적으로 □로 하고 천장은 만들지 않는다.|가벼운 불연재료
+OX|제5류 위험물만 저장하는 창고는 저온 유지를 위해 난연재료 또는 불연재료 천장을 반드시 설치해야 한다.|X|저온 유지를 위해 설치할 수 있다.
+빈칸|연소 우려가 있는 외벽의 출입구에는 수시로 열 수 있는 □을 설치해야 한다.|자동폐쇄식 갑종방화문
+빈칸|저장창고의 창이나 출입구에 유리를 쓸 때는 □로 해야 한다.|망입유리
+#바닥·수납장과 환기 설비|39
+빈칸|액상 위험물 창고의 바닥은 위험물이 스며들지 않도록 하고 경사를 두어 최저부에 □를 설치해야 한다.|집유설비
+OX|선반 등 수납장은 불연재료로 만들고 견고한 기초 위에 고정할 수 있다.|X|고정해야 한다. 선택 사항이 아니다.
+빈칸|수납장에는 위험물을 수납한 용기가 쉽게 □ 조치를 해야 한다.|떨어지지 않도록 하는
+수치|인화점이 □인 위험물의 창고에는 체류한 가연성 증기를 지붕 위로 배출하는 설비를 갖춰야 한다.|70 ℃ 미만
+OX|저장창고에 채광·조명·환기 설비를 갖추는 것은 선택 사항이다.|X|해당 설비를 갖춰야 한다.
+#피뢰침과 비상전원|39
+수치|제6류 위험물 저장창고를 제외하면 원칙적으로 지정수량의 □인 저장창고에 피뢰침을 설치해야 한다.|10배 이상
+OX|창고 주변 상황에 따라 안전상 지장이 없다면 피뢰침을 설치하지 않을 수 있다.|O|주위 상황에 따른 예외다. 설치 금지라는 의미는 아니다.
+수치|제5류 중 셀룰로이드 등 온도 상승으로 분해·발화할 우려가 있는 물질의 창고에는 비상전원을 갖춘 통풍·냉방 등 설비를 □ 설치해야 한다.|2개 이상
+OX|상용전원이 고장 나면 관리자가 수동으로만 비상전원을 켤 수 있게 해도 된다.|X|자동으로 비상전원으로 전환해 가동되도록 해야 한다.
+빈칸|비상전원의 용량은 □할 수 있는 정도여야 한다.|통풍장치 또는 냉방장치 등의 설비를 유효하게 작동
+`;
+      const topics = source.trim().slice(1).split('\n#').map(block=>{
+        const [heading,...rows]=block.split('\n');
+        const [title,page]=heading.split('|');
+        return {title,page,items:rows.map(row=>row.split('|'))};
+      });
+      topics.splice(6,0,{title:'옥내저장소 공지 너비 비교',page:'37',items:tierData.map(d=>['수치',d.title+'일 때 벽·기둥·바닥이 내화구조인 건축물과 그 밖의 건축물의 공지 너비는 각각 □이다.',d.fpText+' / '+d.otherText])});
+      const topic=document.querySelector('#qTopic'), filters=document.querySelector('#qFilters'), list=document.querySelector('#qList');
+      let active='전체';
+      topics.forEach(t=>topic.add(new Option(t.title,t.title)));
+      function render(){
+        list.replaceChildren();
+        let count=0;
+        for(const t of topics){
+          if(topic.value && topic.value!==t.title)continue;
+          const rows=t.items.filter(([type])=>active==='전체'||active===type||(active==='숫자·중량'&&['주기','중량','수치'].includes(type))||(active==='빈칸'&&type!=='OX'));
+          if(!rows.length)continue;
+          list.insertAdjacentHTML('beforeend','<h3>'+t.title+'<span>'+t.page+'쪽</span></h3>');
+          for(const [type,q,a,note] of rows){
+            count++;
+            list.insertAdjacentHTML('beforeend','<details><summary><b class="'+(type==='OX'?'ox':'')+'">'+type+'</b><span>'+q.replaceAll('□','<em aria-label="빈칸">?</em>')+'</span></summary><div class="solution"><strong>정답　'+a+'</strong>'+(note||'')+'</div></details>');
+          }
+        }
+        if(!count)list.textContent='이 주제에는 해당 유형이 없습니다. 전체 유형을 선택하세요.';
+        document.querySelector('#qCount').textContent=count+'문제';
+        for(const b of filters.children)b.setAttribute('aria-pressed',b.textContent===active);
+      }
+      for(const label of ['전체','빈칸','숫자·중량','담당','OX']){
+        const b=document.createElement('button');
+        b.textContent=label;
+        b.onclick=()=>{active=label;render()};
+        filters.append(b);
+      }
+      topic.onchange=()=>{active='전체';render()};
+      render();
+    })();
+    switchTab(0);
+    // 초기 카운터 설정
+    window.addEventListener('DOMContentLoaded', () => {
+      selectTier(0);
+      updateCounter();
+    });
+  </script>
+</body>
+</html>
